@@ -1,0 +1,28 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: arandanos-calidad
+  namespace: arandanos-calidad
+  annotations:
+    # Traefik (Ingress Controller por defecto en k3s)
+    traefik.ingress.kubernetes.io/router.entrypoints: web
+    # Para habilitar HTTPS en producción, cambia a websecure, descomenta la sección tls
+    # y configura tu Secret TLS o cert-manager.
+spec:
+  ingressClassName: traefik
+  rules:
+    # Ajusta el host a tu dominio o elimínalo para responder por IP/cualquier host
+    - host: arandanos.local
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: arandanos-calidad
+                port:
+                  number: 80
+  # tls:
+  #   - hosts:
+  #       - arandanos.local
+  #     secretName: arandanos-tls
