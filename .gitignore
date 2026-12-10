@@ -6,3 +6,4 @@ backend/models/*.pt
 backend/runs/
 mobile/build/
 mobile/.dart_tool/
+deploy/*/secret.yaml

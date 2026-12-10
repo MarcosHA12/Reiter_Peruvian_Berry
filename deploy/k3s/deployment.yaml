@@ -1,0 +1,123 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: arandanos-calidad
+  namespace: arandanos-calidad
+  labels:
+    app: arandanos-calidad
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: arandanos-calidad
+  template:
+    metadata:
+      labels:
+        app: arandanos-calidad
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+      containers:
+        - name: backend
+          # Reemplaza por tu registry o importa la imagen en k3s con `k3s ctr images import`
+          image: localhost/arandanos-backend:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8000
+              protocol: TCP
+          env:
+            - name: TZ
+              valueFrom:
+                configMapKeyRef:
+                  name: arandanos-config
+                  key: TZ
+            - name: MODEL_PATH
+              valueFrom:
+                configMapKeyRef:
+                  name: arandanos-config
+                  key: MODEL_PATH
+            - name: CONF_THRESHOLD
+              valueFrom:
+                configMapKeyRef:
+                  name: arandanos-config
+                  key: CONF_THRESHOLD
+            - name: IOU_THRESHOLD
+              valueFrom:
+                configMapKeyRef:
+                  name: arandanos-config
+                  key: IOU_THRESHOLD
+            - name: IMG_SIZE
+              valueFrom:
+                configMapKeyRef:
+                  name: arandanos-config
+                  key: IMG_SIZE
+            - name: ADMIN_USER
+              valueFrom:
+                configMapKeyRef:
+                  name: arandanos-config
+                  key: ADMIN_USER
+            - name: ADMIN_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: arandanos-secret
+                  key: ADMIN_PASSWORD
+                  optional: true
+            - name: REITER_DASHBOARD_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: arandanos-secret
+                  key: REITER_DASHBOARD_TOKEN
+                  optional: true
+          volumeMounts:
+            - name: data
+              mountPath: /app/data
+            - name: uploads
+              mountPath: /app/uploads
+            - name: models
+              mountPath: /app/models
+              readOnly: true
+          resources:
+            requests:
+              cpu: "250m"
+              memory: "768Mi"
+            limits:
+              cpu: "2000m"
+              memory: "2Gi"
+          startupProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 3
+            periodSeconds: 5
+            timeoutSeconds: 3
+            failureThreshold: 12
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            timeoutSeconds: 3
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 15
+            periodSeconds: 30
+            timeoutSeconds: 3
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: arandanos-data
+        - name: uploads
+          persistentVolumeClaim:
+            claimName: arandanos-uploads
+        - name: models
+          persistentVolumeClaim:
+            claimName: arandanos-models

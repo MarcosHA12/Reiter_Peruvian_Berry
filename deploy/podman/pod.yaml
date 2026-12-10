@@ -1,0 +1,93 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: arandanos-calidad
+  labels:
+    app: arandanos-calidad
+spec:
+  restartPolicy: Always
+  securityContext:
+    runAsUser: 1000
+    runAsGroup: 1000
+  containers:
+    - name: backend
+      image: localhost/arandanos-backend:latest
+      ports:
+        - containerPort: 8000
+          hostPort: 8000
+          protocol: TCP
+      env:
+        - name: TZ
+          valueFrom:
+            configMapKeyRef:
+              name: arandanos-config
+              key: TZ
+        - name: MODEL_PATH
+          valueFrom:
+            configMapKeyRef:
+              name: arandanos-config
+              key: MODEL_PATH
+        - name: CONF_THRESHOLD
+          valueFrom:
+            configMapKeyRef:
+              name: arandanos-config
+              key: CONF_THRESHOLD
+        - name: IOU_THRESHOLD
+          valueFrom:
+            configMapKeyRef:
+              name: arandanos-config
+              key: IOU_THRESHOLD
+        - name: IMG_SIZE
+          valueFrom:
+            configMapKeyRef:
+              name: arandanos-config
+              key: IMG_SIZE
+        - name: ADMIN_USER
+          valueFrom:
+            configMapKeyRef:
+              name: arandanos-config
+              key: ADMIN_USER
+        - name: ADMIN_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: arandanos-secret
+              key: ADMIN_PASSWORD
+              optional: true
+        - name: REITER_DASHBOARD_TOKEN
+          valueFrom:
+            secretKeyRef:
+              name: arandanos-secret
+              key: REITER_DASHBOARD_TOKEN
+              optional: true
+      volumeMounts:
+        - name: data
+          mountPath: /app/data
+        - name: uploads
+          mountPath: /app/uploads
+        - name: models
+          mountPath: /app/models
+          readOnly: true
+      readinessProbe:
+        httpGet:
+          path: /health
+          port: 8000
+        initialDelaySeconds: 5
+        periodSeconds: 10
+        timeoutSeconds: 3
+      livenessProbe:
+        httpGet:
+          path: /health
+          port: 8000
+        initialDelaySeconds: 15
+        periodSeconds: 30
+        timeoutSeconds: 3
+  volumes:
+    - name: data
+      persistentVolumeClaim:
+        claimName: arandanos-data
+    - name: uploads
+      persistentVolumeClaim:
+        claimName: arandanos-uploads
+    - name: models
+      persistentVolumeClaim:
+        claimName: arandanos-models
