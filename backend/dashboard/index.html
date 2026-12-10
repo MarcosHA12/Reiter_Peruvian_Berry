@@ -3,104 +3,841 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Calidad y condición – Arándanos</title>
+<title>Monitoreo Cloud – Calidad de arándano</title>
 <style>
-:root{--bg:#f5f7f4;--card:#fff;--text:#1d2b20;--muted:#6b7a6e;--cond:#c0392b;--cal:#c26a00;--ok:#2e7d32;--border:#dfe5dc}
-@media (prefers-color-scheme:dark){:root{--bg:#141a15;--card:#1e271f;--text:#e8efe9;--muted:#9aa89d;--cond:#e0574a;--cal:#e08a1e;--ok:#3f9a45;--border:#2e3a30}}
-*{box-sizing:border-box}body{margin:0;font-family:system-ui,sans-serif;background:var(--bg);color:var(--text)}
-header{padding:20px 24px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}
-h1{font-size:20px;margin:0}main{padding:0 24px 32px;max-width:1300px;margin:auto}
-.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-bottom:12px}
-.stat{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:14px}
-.stat b{display:block;font-size:26px}.stat span{color:var(--muted);font-size:13px}
-.legend{display:flex;gap:14px;font-size:12px;color:var(--muted);margin-bottom:10px;flex-wrap:wrap}
-.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:middle}
-.toolbar{display:flex;gap:8px;margin:14px 0;flex-wrap:wrap}
-select,button{padding:8px 12px;border-radius:8px;border:1px solid var(--border);background:var(--card);color:var(--text);font-size:14px;cursor:pointer}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:14px}
-.card{background:var(--card);border:1px solid var(--border);border-radius:12px;overflow:hidden}
-.card img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block;cursor:pointer}
-.body{padding:12px}.row{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
-.badge{font-size:12px;padding:3px 8px;border-radius:99px;color:#fff}
+*{box-sizing:border-box}
+body{margin:0;display:flex;min-height:100vh;background:var(--bg);color:var(--navy)}
+.side{flex:none;position:sticky;top:0;display:flex;flex-direction:column;color:#fff}
+.me small{font-size:12px}
+#nav{flex:1;overflow:auto}
+.grp{letter-spacing:.12em;text-transform:uppercase}
+#nav a{position:relative;display:flex;align-items:center;text-decoration:none;font-weight:600}
+#nav a:hover{background:rgba(255,255,255,.1)}
+#nav a.on::before{content:"";position:absolute;border-radius:0 4px 4px 0}
+.me{display:flex;gap:10px;align-items:center;border-top:1px solid rgba(255,255,255,.2)}
+.me i{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-weight:700}
+.me b{display:block;font-size:14px}
+.main{flex:1;min-width:0}
+.top{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line)}
+#crumb{font-weight:600}.muted{color:var(--muted);font-size:13px}
+button,select,input{font:inherit;color:var(--navy);padding:8px 12px;border:1px solid #cdd9e0;border-radius:10px;background:#fff;min-height:40px}
+button{cursor:pointer}
+h1{margin:0 0 6px}
+.sub{color:var(--muted);margin:0 0 24px}
+.cards{display:grid;gap:16px;margin-bottom:20px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;margin-bottom:16px}
+.cards .card{margin:0}
+.stat span{font-size:13px;color:var(--muted)}
+.stat b{font-weight:800}
+.stat small{font-size:12px;color:var(--muted)}
+.card h2{font-size:17px;margin:0 0 4px}.card .sub{margin-bottom:14px;font-size:14px}
+table{width:100%;border-collapse:collapse}
+th{text-align:left;padding:12px 14px;font-weight:700}
+td{padding:12px 14px;border-top:1px solid var(--line)}
+.empty{color:var(--muted);padding:18px 14px}
+.tools{display:flex;flex-wrap:wrap;align-items:center;margin-bottom:16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:16px}
+.grid .card{margin:0}
+.det{padding:0;overflow:hidden}
+.det img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block;cursor:pointer}
+.det .b{padding:12px 14px}
+.badge{font-size:12px;color:#fff;padding:3px 9px;border-radius:99px}
 .cond{background:var(--cond)}.cal{background:var(--cal)}.ok{background:var(--ok)}
-.chip{display:inline-block;font-size:12px;border:1px solid var(--border);border-left-width:4px;border-radius:8px;padding:2px 8px;margin:2px 4px 0 0}
-.chip.cond{border-left-color:var(--cond);background:none;color:var(--text)}
-.chip.cal{border-left-color:var(--cal);background:none;color:var(--text)}
-.chip.ok{border-left-color:var(--ok);background:none;color:var(--text)}
-.meta{font-size:12px;color:var(--muted)}.del{color:var(--cond);border:none;background:none;padding:0;font-size:12px;margin-top:6px}
-.empty{padding:40px;text-align:center;color:var(--muted)}
-h2{font-size:14px;margin:16px 0 6px;color:var(--muted);font-weight:600}
+.chip{display:inline-block;font-size:12px;border:1px solid var(--line);border-left:4px solid;border-radius:8px;padding:2px 8px;margin:4px 4px 0 0;background:none}
+.chip.cond{border-left-color:var(--cond)}.chip.cal{border-left-color:var(--cal)}.chip.ok{border-left-color:var(--ok)}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.del{border:none;background:none;color:var(--cond);padding:6px 0 0;font-size:12px}
+a.lk{color:var(--navy);font-weight:700;font-size:13px}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #f0922b;outline-offset:2px}
+[hidden]{display:none!important}
+#login{position:fixed;inset:0;z-index:10;display:grid;overflow:auto}
+#lform{background:#fff;display:grid}
+#lerr{color:var(--cond);font-size:13px;margin:0}
+#lerr:empty{display:none}
+:root {
+  --navy: #20384e;
+  --bg: #f1f4ef;
+  --card: #fff;
+  --muted: #54687a;
+  --line: #dbe4e5;
+  --accent: #316588;
+  --wash: #edf4f7;
+  --cond: #a62f3d;
+  --cal: #92521b;
+  --ok: #226649;
+  --shadow: 0 3px 12px rgba(28, 52, 65, .035);
+}
+body { font: 14px/1.5 "Segoe UI Variable", "Segoe UI", system-ui, sans-serif; }
+body:has(#login:not([hidden])) { overflow: hidden; }
+.side {
+  width: 254px; height: 100dvh; padding: 10px 13px 12px;
+  background: radial-gradient(ellipse 100% 250px at 0 0, #547494, transparent),
+    linear-gradient(150deg, #405667, #2c4051 70%, #294863);
+}
+.side-brand {
+  display: grid; place-items: center; flex: none;
+  height: clamp(135px, 32dvh, 252px);
+}
+.side-brand svg { width: auto; height: 88%; max-width: 75%; overflow: visible; filter: drop-shadow(0 9px 12px #13283a66); }
+.me small { color: #d1e1eb; }
+.berry-mark {
+  position: relative; display: block; width: 104px; height: 104px; margin-inline: auto;
+  border: 1px solid #b9dcdf6b; border-radius: 29px; transform: rotate(-8deg);
+  background: radial-gradient(circle at 36% 30%, #6e9fba, #315a7d 72%);
+  box-shadow: 0 12px 28px #142c4166, inset 0 0 16px #b6d4dc38;
+}
+.berry-mark i, .berry-mark::before, .berry-mark::after { position: absolute; display: block; }
+.berry-mark::before, .berry-mark::after {
+  content: ""; width: 22px; height: 12px; top: 22px; left: 31px; border-radius: 100% 0 100% 0;
+  background: #b9dabb; transform: rotate(24deg);
+}
+.berry-mark::after { left: 50px; top: 19px; transform: rotate(-49deg); background: #83c7ae; }
+.berry-mark i {
+  width: 33px; height: 33px; border: 2px solid #d4eaf8; border-radius: 50%;
+  background: radial-gradient(circle at 32% 30%, #719fbd, #315779 62%, #24435e);
+  box-shadow: 0 3px 5px #1836518c;
+}
+.berry-mark i::after { content: '✦'; position: absolute; top: 1px; left: 8px; color: #e0eef7; font-size: 13px; }
+.berry-mark i:nth-child(1) { top: 34px; left: 22px; }
+.berry-mark i:nth-child(2) { top: 33px; left: 48px; }
+.berry-mark i:nth-child(3) { top: 53px; left: 38px; }
+#nav { flex: 0 1 auto; min-height: 0; scrollbar-width: thin; scrollbar-color: #a9c4d66b transparent; padding: 0 3px 0 5px; }
+.grp { color: #c9d9e5; font-size: 10px; font-weight: 750; margin: 16px 9px 8px; }
+#nav a { gap: 11px; margin: 3px 0; padding: 10px; border: 1px solid transparent; border-radius: 10px; color: #e3edf4; }
+#nav a.on { color: #fff; background: linear-gradient(90deg, #477f99, #486478); border-color: #a4c9d02b; }
+#nav a.on::before { left: -6px; top: 10px; bottom: 10px; width: 3px; background: #dcb675; }
+svg.glyph, #nav svg { width: 19px; height: 19px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.65; stroke-linecap: round; stroke-linejoin: round; }
+.me { padding: 12px 4px 0; margin-top: 5px; }
+.me i { flex: none; background: #466d8c; border: 1px solid #a6c3d7; }
+.me b { overflow-wrap: anywhere; }
+.top {
+  position: sticky; top: 0; z-index: 2; min-height: 64px; height: auto; gap: 14px; padding: 9px 30px;
+  background: #ffffffef; backdrop-filter: blur(12px);
+}
+.top .row { gap: 10px; }
+#crumb { color: var(--muted); font-size: 13px; }
+.top-person { text-align: right; line-height: 1.25; min-width: 0; }
+.top-person b, .top-person small { display: block; overflow-wrap: anywhere; }
+.top-person small { color: var(--muted); }
+.icon-button { display: inline-grid; place-items: center; min-width: 40px; height: 40px; padding: 0; flex: none; }
+main { padding: 29px 30px 38px; max-width: 1480px; margin-inline: auto; }
+h1 { font-size: clamp(29px, 3vw, 39px); font-weight: 780; line-height: 1.14; letter-spacing: -.045em; }
+.page-head { margin: 0 0 23px; }
+.page-head .sub { margin: 8px 0 0; max-width: 70ch; }
+.cards { grid-template-columns: repeat(auto-fit, minmax(min(100%, 172px), 1fr)); }
+.card { padding: 21px; box-shadow: var(--shadow); }
+.card h2 { display: flex; align-items: center; gap: 9px; line-height: 1.3; letter-spacing: -.015em; }
+.card h2 .glyph { color: var(--accent); }
+.card .sub { color: var(--muted); }
+.stat { position: relative; display: grid; grid-template-rows: minmax(2.8em, auto) auto 1fr; align-items: start; gap: 7px; }
+.stat span { font-weight: 650; }
+.stat .stat-icon { position: absolute; right: 15px; top: 15px; }
+.stat:has(.stat-icon) > span:first-child { padding-right: 35px; }
+.stat b { font-size: clamp(21px, 2.65vw, 35px); line-height: 1.15; margin: 7px 0 2px; letter-spacing: -.035em; overflow-wrap: anywhere; }
+.stat small { line-height: 1.45; }
+.stat-icon { display: inline-grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; background: #eaf2f8; color: var(--accent) !important; }
+.split { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 16px; margin-bottom: 16px; }
+.split > .card { margin-bottom: 0; }
+.inset { padding: 16px; margin-top: 15px; background: #f3f7f9; border: 1px solid #e1e9ef; border-radius: 12px; }
+.inset .sub { margin-bottom: 0; }
+.metric { padding: 10px 0; border-bottom: 1px solid var(--line); }
+.metric:last-of-type { margin-bottom: 13px; }
+.metric b { font-size: 18px; }
+button { font-weight: 650; transition: background-color .15s, box-shadow .15s; }
+button:hover { background-color: #eff5f8; }
+button:disabled { opacity: .65; cursor: wait; }
+button.primary, .primary {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  color: #fff; border: 1px solid #426686; border-radius: 10px; background: linear-gradient(#517ca0, #355673);
+  box-shadow: 0 4px 9px #233f5933;
+}
+button.primary:hover { background: linear-gradient(#426d94, #2c4d6a); }
+.top .icon-button { display: inline-grid; padding: 0; }
+.tools { gap: 10px; }
+.filters { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; }
+.filters .field { flex: 1 1 145px; }
+.field { display: grid; gap: 6px; color: var(--muted); font-size: 13px; font-weight: 650; min-width: 0; }
+.field input, .field select { width: 100%; min-width: 0; font-weight: 500; }
+.fieldset { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.fieldset .form-actions { grid-column: 1 / -1; display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
+.account-card { padding: 0; overflow: hidden; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); scroll-margin-top: 84px; }
+.account-intro { padding: 24px; background: linear-gradient(145deg, #e7f1f8, #f5f8fa); border-right: 1px solid var(--line); }
+.account-intro h2 { margin-top: 13px; }
+.account-card form { padding: 24px; }
+.table-scroll { overflow-x: auto; }
+table { font-size: 13px; }
+th { color: #4d6477; background: #eff4f7; font-size: 12px; white-space: nowrap; }
+td { padding-block: 14px; }
+td .tools button { min-height: 34px; padding: 5px 9px; font-size: 12px; }
+.directory { padding: 0; overflow: hidden; }
+.directory > h2, .directory > p { margin-inline: 21px; }
+.directory > h2 { margin-top: 20px; }
+.status { display: inline-block; border-radius: 20px; padding: 4px 9px; font-size: 12px; font-weight: 650; background: #edf1f4; color: #4f6374; white-space: nowrap; }
+.status.active { background: #e4f3ef; color: #226047; }
+.gallery-empty { grid-column: 1 / -1; margin: 0; text-align: center; }
+.det .photo:focus-visible { outline-offset: -4px; }
+.det { padding: 0; }
+.det .photo { display: block; }
+.det .b { padding: 15px; }
+.del { min-height: 28px; }
+a.lk { color: #305d83; }
+.farm-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.farm-card { padding: 0; overflow: hidden; }
+.farm-card .farm-header { background: #f1f6f5; border-bottom: 1px solid var(--line); padding: 14px 17px; }
+.farm-card .farm-header h2 { margin: 0; }
+.farm-card .farm-modules, .farm-varieties { padding: 12px 16px 16px; }
+.farm-card .chip { border: 1px solid #cfdee6; background: #f6f9fa; padding: 5px 9px; }
+.farm-varieties { border-top: 1px solid var(--line); }
+.farm-varieties h3 { font-size: 14px; margin: 0 0 8px; }
+.variety-list { margin: 0 0 12px; padding: 0; list-style: none; }
+.variety-list li { padding: 6px 0; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+.variety-list li button { min-height: 34px; flex: none; padding: 4px 9px; }
+.farm-message:empty { display: none; }
+#login {
+  grid-template-columns: minmax(0, 1fr) minmax(350px, 450px);
+  align-items: center; gap: clamp(30px, 7vw, 108px); padding: clamp(24px, 5.5vw, 84px);
+  background: linear-gradient(90deg, #13273426, #172c43a6), linear-gradient(0deg, #10293bd9, transparent 48%),
+    url('/dashboard/blueberry-login.webp') 30% center / cover no-repeat #233c54;
+}
+.login-context { align-self: end; color: #fff; max-width: 460px; padding-bottom: 6px; }
+.login-context strong { display: block; font-size: clamp(26px, 4vw, 48px); line-height: 1.08; letter-spacing: -.035em; }
+.login-context p { font-size: 16px; margin: 10px 0 0; }
+#lform { width: 100%; gap: 13px; padding: clamp(24px, 3vw, 40px); border-radius: 24px; border: 1px solid var(--line); box-shadow: 0 20px 56px #13273870; }
+.login-brand { display: flex; align-items: center; justify-content: center; gap: 12px; margin-bottom: 4px; }
+.login-brand .berry-mark { flex: none; transform: rotate(-8deg) scale(.55); margin: -24px; margin-right: -16px; }
+.login-brand b { display: block; font-size: 17px; }
+#lform h1 { font-size: 27px; margin: 8px 0 10px; text-align: center; }
+#lform input { width: 100%; min-height: 44px; }
+.password-row { display: grid; grid-template-columns: 1fr auto; align-items: center; position: relative; }
+.password-row input { grid-area: 1 / 1 / 2 / 3; padding-right: 82px; }
+.password-row button { grid-area: 1 / 2; z-index: 1; min-height: 34px; margin-right: 4px; border: 0; color: #305d83; background: transparent; }
+#lform .primary { min-height: 44px; }
+.login-help { border-top: 1px solid var(--line); padding-top: 12px; color: var(--muted); }
+.login-help summary { cursor: pointer; }
+.login-help p { margin: 8px 0 0; }
+@media (max-width: 1040px) {
+  .side { width: 215px; }
+  main { padding-inline: 22px; }
+  .top { padding-inline: 22px; }
+}
+@media (max-width: 800px) {
+  body { display: block; }
+  .side { position: static; width: auto; height: auto; padding: 11px 14px; }
+  .side-brand { justify-items: start; height: 62px; margin: 0 0 4px 8px; }
+  .side-brand svg { height: 100%; }
+  #nav { display: flex; padding: 0 0 4px; gap: 4px; }
+  #nav a { flex: none; padding: 7px 10px; white-space: nowrap; }
+  #nav a.on::before, .grp, .me { display: none; }
+  .top { padding-inline: 15px; min-height: 56px; }
+  main { padding: 22px 15px; }
+  #login { grid-template-columns: minmax(0, 445px); justify-content: center; align-content: safe center; gap: 18px; }
+  .login-context { display: none; }
+}
+@media (max-width: 560px) {
+  .split, .account-card, .farm-grid { grid-template-columns: minmax(0, 1fr); }
+  .account-intro { border-right: 0; border-bottom: 1px solid var(--line); }
+  .fieldset { grid-template-columns: minmax(0, 1fr); }
+  .cards { grid-template-columns: repeat(auto-fit, minmax(min(100%, 145px), 1fr)); gap: 10px; }
+  .stat:has(.stat-icon) > span:first-child { padding-right: 24px; }
+  .stat .stat-icon { width: 27px; height: 27px; top: 13px; right: 10px; }
+  .stat .stat-icon .glyph { width: 16px; height: 16px; }
+  .metric { flex-wrap: wrap; }
+  #upd { display: none; }
+  .card:not(.account-card):not(.directory):not(.det):not(.farm-card) { padding: 15px; }
+}
 </style>
 </head>
 <body>
-<header><h1>🫐 Calidad y condición de arándano cosechado</h1><span class="meta" id="upd"></span></header>
-<main>
-  <section class="stats" id="stats"></section>
-  <div class="legend">
-    <span><i class="dot" style="background:var(--cond)"></i>Dañado / defecto de condición</span>
-    <span><i class="dot" style="background:var(--cal)"></i>Defecto de calidad</span>
-    <span><i class="dot" style="background:var(--ok)"></i>Sano</span>
+<div id="login" hidden>
+  <div class="login-context"><strong>Calidad de arándanos</strong><p>Monitoreo de las capturas y resultados de campo.</p></div>
+  <form id="lform" aria-labelledby="login-title">
+    <div class="login-brand"><span class="berry-mark" aria-hidden="true"><i></i><i></i><i></i></span><div><b>Monitoreo Cloud</b><small class="muted">Acceso de administradores</small></div></div>
+    <h1 id="login-title">Iniciar sesión</h1>
+    <label class="field">Usuario<input id="lu" autocomplete="username" placeholder="Ingresa tu usuario" required></label>
+    <div class="field"><label for="lp">Contraseña</label><div class="password-row">
+      <input id="lp" type="password" autocomplete="current-password" placeholder="Ingresa tu contraseña" required>
+      <button id="toggle-password" type="button" aria-controls="lp">Mostrar</button>
+    </div></div>
+    <p id="lerr" role="alert"></p>
+    <button id="sign-in" class="primary" type="submit">Ingresar</button>
+    <details class="login-help"><summary>¿Problemas para ingresar?</summary><p>Si olvidaste tu contraseña, solicita el cambio a la persona que administra tu cuenta. Las cuentas de trabajadores ingresan desde la app móvil.</p></details>
+  </form>
+</div>
+<aside class="side">
+  <div class="side-brand">
+    <svg viewBox="53 25 166 228" role="img" aria-label="Perú y arándanos, Monitoreo Cloud">
+      <defs>
+        <!-- Peru mainland, simplified from Natural Earth 1:50m Admin 0 Countries v5.1.2. -->
+        <path id="peru-outline" d="M184.8 80.1L183.9 81.2L179.9 79.1L175.4 79.4L173.4 81.4L163.6 83.2L151.7 90.3L150.7 96.2
+          L147.8 101.5L148.9 105.7L141.9 110.8L142.3 115.4L139.5 116.2L139.1 118.2L142.3 120.8L141.7 122.6L144.2 127.3L150.8 134.7
+          L148.1 139.5L157.5 140.6L159.7 146.3L170.4 145.9L178.3 139.8L177.2 157.8L189.2 157.2L199.4 175.0L196.0 179.3L195.0 188.5
+          L197.3 194.1L191.7 201.3L191.5 203.2L193.8 206.3L191.0 211.0L193.3 216.8L197.6 219.0L188.7 228.9L190.0 232.4L186.1 234.6
+          L186.7 237.9L185.3 240.4L179.7 242.0L169.3 234.4L167.1 229.9L156.5 223.2L142.2 217.4L126.6 208.3L121.8 202.5L117.2 199.4
+          L112.2 190.6L113.5 189.9L113.9 184.9L107.0 173.2L103.4 169.9L102.6 165.3L98.0 161.0L96.8 155.9L91.7 147.3L85.2 130.4
+          L78.2 121.4L71.2 109.2L58.2 101.0L58.0 98.9L60.6 98.5L61.2 96.2L56.0 85.1L57.2 80.1L67.5 70.4L69.1 76.0L65.6 77.5
+          L65.6 79.3L67.1 79.8L65.7 82.3L69.6 80.8L75.2 82.6L78.7 88.1L82.1 88.5L86.0 83.9L89.9 70.5L92.0 71.3L91.7 70.0L95.4 65.7
+          L108.8 60.9L115.5 56.0L121.3 49.1L123.2 42.1L125.0 42.4L124.9 38.3L120.7 32.9L123.9 33.2L125.3 32.0L132.2 35.8L136.3 42.7
+          L142.9 45.8L144.8 50.9L148.2 52.5L148.7 57.7L151.1 59.0L159.3 59.1L164.6 56.2L168.6 58.3L173.5 56.8L183.4 62.0L176.1 74.9L180.6 75.3Z"/>
+        <path id="berry-calyx" d="M0-6 2-2 6-1 3 2 3 6 0 4-4 6-3 1-6-2-2-2z"/>
+      </defs>
+      <use href="#peru-outline" fill="#87919a" transform="translate(0 2)"/>
+      <use href="#peru-outline" fill="#d8dadd"/>
+      <g transform="translate(14 29) scale(.77)" stroke="#fff" stroke-linejoin="round">
+        <path fill="#335f35" stroke-width="2.5" d="M158 146c-15 10-39 5-49-15 19-11 41-9 49 15Zm-2-6c-11-22 3-43 25-55 8 27 1 47-25 55Z"/>
+        <path fill="none" stroke="#d8e7d7" stroke-width="1.4" d="m127 134 28 11m1-7 15-31"/>
+        <g fill="#163b56" stroke-width="2.3">
+          <circle cx="182" cy="145" r="21"/>
+          <circle cx="146" cy="160" r="21"/>
+          <circle cx="179" cy="171" r="23"/>
+        </g>
+        <g fill="none" stroke-width="1.7">
+          <use href="#berry-calyx" transform="translate(187 139) rotate(18)"/>
+          <use href="#berry-calyx" transform="translate(140 159) rotate(-12)"/>
+          <use href="#berry-calyx" transform="translate(179 171) rotate(3)"/>
+        </g>
+      </g>
+    </svg>
   </div>
-  <h2>Detecciones por tipo</h2>
-  <div id="types"></div>
-  <div class="toolbar">
-    <select id="filter"><option value="all">Todas las imágenes</option><option value="defects">Solo con defectos</option></select>
-    <button id="reload">Actualizar</button>
-  </div>
-  <section class="grid" id="grid"></section>
-</main>
+  <nav id="nav" aria-label="Navegación del dashboard"></nav>
+  <div class="me"><i id="meI" aria-hidden="true">AD</i><div><b id="meN">Administrador</b><small>Administrador</small></div></div>
+</aside>
+<div class="main">
+  <header class="top"><span id="crumb"></span><div class="row"><span id="upd" class="muted" role="status"></span><button id="reload" class="icon-button" title="Actualizar" aria-label="Actualizar"></button><div class="top-person"><b id="topName"></b><small>Administrador</small></div><button id="logout" class="primary icon-button" title="Cerrar sesión" aria-label="Cerrar sesión"></button></div></header>
+  <main id="view"></main>
+</div>
 <script>
 const $ = id => document.getElementById(id);
+const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; };
 const cls = c => c === 'condicion' ? 'cond' : c === 'sano' ? 'ok' : 'cal';
-function el(tag, c, text){const e=document.createElement(tag); if(c)e.className=c; if(text!==undefined)e.textContent=text; return e;}
+const IC = {
+  panel:'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z', detecciones:'M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4',
+  monitoreo:'M3 12h4l3-8 4 16 3-8h4',
+  calidad:'M12 21v-8M12 13c-4 0-6-2-6-6 4 0 6 2 6 6zM12 13c0-3 2-5 6-5 0 4-2 6-6 5',
+  reportes:'M7 3h7l4 4v14H7zM14 3v4h4M10 13h5M10 17h5', usuarios:'M12 12a4 4 0 100-8 4 4 0 000 8zM4 21c0-4 3-6 8-6s8 2 8 6',
+  fundos:'m3 16 9-5 9 5-9 5zM12 14V3l6 3-6 3', casetas:'M4 20h16M6 20V10l6-5 6 5v10M10 20v-5h4v5',
+  camera:'M4 7h4l2-3h4l2 3h4v13H4zM15 13a3 3 0 1 0-6 0 3 3 0 0 0 6 0z',
+  alert:'m12 4 9 16H3zM12 10v4m0 3h.01',
+  clock:'M21 12a9 9 0 1 0-18 0 9 9 0 0 0 18 0zM12 7v5l4 2',
+  refresh:'M20 10a8 8 0 0 0-14-4L3 9m0-5v5h5m-4 5a8 8 0 0 0 14 4l3-3m0 5v-5h-5',
+  logout:'M10 4H5v16h5m4-12 4 4-4 4m-5-4h9',
+  filter:'M4 6h16M7 12h10m-7 6h4',
+  download:'M12 3v12m-4-4 4 4 4-4M5 15v5h14v-5'
+};
+function icon(key) {
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg'), path = document.createElementNS(ns, 'path');
+  svg.setAttribute('class', 'glyph'); svg.setAttribute('viewBox', '0 0 24 24'); svg.setAttribute('aria-hidden', 'true');
+  path.setAttribute('d', IC[key]); svg.append(path);
+  return svg;
+}
+const NAV = [
+  ['Monitoreo cloud', [['panel','Panel principal'],['detecciones','Detecciones'],['monitoreo','Monitoreo'],['fundos','Fundos'],['casetas','Casetas'],['reportes','Reportes']]],
+  ['Administración', [['usuarios','Usuarios']]]
+];
+const TITLES = {}; NAV.forEach(g => g[1].forEach(n => TITLES[n[0]] = n[1]));
+const ROUTE_ALIASES = new Map([['modulos', 'casetas'], ['sesiones', 'monitoreo']]);
 
-async function load(){
-  try{
-    const only = $('filter').value === 'defects';
-    const [items, st] = await Promise.all([
-      fetch('/api/detections?only_defects='+only).then(r=>r.json()),
-      fetch('/api/stats').then(r=>r.json())
-    ]);
-    renderStats(st); renderGrid(items);
-    $('upd').textContent = 'Actualizado: ' + new Date().toLocaleTimeString();
-  }catch(e){ $('upd').textContent = 'Error de conexión'; }
+let items = [], stats = null, me = null;
+let stationCatalog = [], stationRequest = null;
+async function api(path, opt = {}) {
+  const r = await fetch(path, opt);
+  if (r.status === 401) { showLogin(); throw new Error('401'); }
+  if (!r.ok) { let m = 'Error ' + r.status; try { m = (await r.json()).detail || m; } catch (e) {} throw new Error(m); }
+  return r.json();
+}
+async function loadStations() {
+  const request = api('/api/stations?include_inactive=true');
+  stationRequest = request;
+  const stations = await request;
+  if (stationRequest === request) stationCatalog = stations;
+  return stations;
+}
+const JSONH = { 'Content-Type': 'application/json' };
+const F = { only: false, from: '', to: '' };
+const fmt = d => new Date(d).toLocaleString('es-PE', { dateStyle: 'short', timeStyle: 'short' });
+function avgMin(dates) {
+  const t = dates.map(d => +new Date(d)).sort((a, b) => a - b);
+  return t.length < 2 ? null : (t[t.length - 1] - t[0]) / (t.length - 1) / 60000;
+}
+const fmtMin = m => m == null ? '—' : m < 60 ? m.toFixed(1) + ' min' : m < 1440 ? (m / 60).toFixed(1) + ' h' : (m / 1440).toFixed(1) + ' d';
+function groupBy(list, key) {
+  const groups = new Map();
+  for (const item of list) {
+    const value = key(item);
+    if (!groups.has(value)) groups.set(value, []);
+    groups.get(value).push(item);
+  }
+  return groups;
+}
+const options = (values, all) => [new Option(all, ''), ...values.filter(Boolean).map(value => new Option(value, value))];
+const unique = (list, key) => [...new Set(list.map(key))].sort((a, b) => a.localeCompare(b, 'es'));
+function locationFilters(state, redraw) {
+  const module = el('select'), station = el('select');
+  const locations = [...stationCatalog, ...items];
+  module.append(...options(unique(locations, i => i.module || ''), 'Todos los módulos'));
+  module.value = state.module;
+  if (!module.value) module.value = state.module = '';
+  const updateStations = () => {
+    const source = locations.filter(i => !state.module || i.module === state.module);
+    station.replaceChildren(...options(unique(source, i => i.station || ''), 'Todas las casetas'));
+    station.value = state.station;
+    if (!station.value) station.value = state.station = '';
+  };
+  updateStations();
+  module.onchange = () => { state.module = module.value; state.station = ''; updateStations(); redraw(); };
+  station.onchange = () => { state.station = station.value; redraw(); };
+  return [field('Módulo', module), field('Caseta', station)];
+}
+const detectionFilters = { module: '', station: '' };
+const monitoringFilters = { module: '', station: '', from: '', to: '' };
+const atLocation = (item, state) => (!state.module || item.module === state.module) && (!state.station || item.station === state.station);
+const dateInPeriod = (item, state) => {
+  const date = new Date(item.created_at);
+  return (!state.from || date >= new Date(state.from + 'T00:00:00')) && (!state.to || date < new Date(state.to + 'T24:00:00'));
+};
+
+function head(t, s) { const h = el('div', 'page-head'); h.append(el('h1', '', t), el('p', 'sub', s)); return h; }
+function cardTitle(key, text) { const h = el('h2'); h.append(icon(key), text); return h; }
+function field(label, control) {
+  const wrap = el('label', 'field'), text = el('span', '', label);
+  wrap.append(text, control);
+  return wrap;
+}
+function stat(v, l, h, key) {
+  const c = el('div', 'card stat'), mark = el('span', 'stat-icon');
+  mark.append(icon(key));
+  c.append(el('span', '', l), mark, el('b', '', v), el('small', '', h));
+  return c;
+}
+function link(label, key) { const a = el('a', 'lk', label + ' →'); a.href = '#' + key; return a; }
+function table(heads, rows, empty) {
+  const t = el('table'), th = el('thead'), tr = el('tr'); heads.forEach(h => tr.append(el('th', '', h))); th.append(tr); t.append(th);
+  const tb = el('tbody');
+  if (!rows.length) { const r = el('tr'), d = el('td', 'empty', empty); d.colSpan = heads.length; r.append(d); tb.append(r); }
+  rows.forEach(r => { const tr = el('tr'); r.forEach(c => { const td = el('td'); td.append(c instanceof Node ? c : document.createTextNode(String(c))); tr.append(td); }); tb.append(tr); });
+  t.append(tb); const w = el('div', 'table-scroll'); w.append(t); return w;
+}
+function detCard(i) {
+  const c = el('div', 'card det'), img = el('img');
+  img.src = i.annotated_url; img.loading = 'lazy'; img.alt = 'Ver captura analizada del ' + fmt(i.created_at) + ' en una pestaña nueva';
+  const photo = el('a', 'photo'); photo.href = i.annotated_url; photo.target = '_blank'; photo.rel = 'noopener'; photo.append(img);
+  const b = el('div', 'b'), r = el('div', 'row'), has = i.defect_count > 0;
+  r.append(el('b', '', has ? 'Defectos detectados' : 'Sin defectos'), el('span', 'badge ' + (has ? (i.condition_count > 0 ? 'cond' : 'cal') : 'ok'), has ? i.defect_count + ' def.' : 'OK'));
+  b.append(r);
+  const g = {}; i.detections.forEach(d => { (g[d.label] = g[d.label] || { d, n: 0 }).n++; });
+  Object.values(g).forEach(x => b.append(el('span', 'chip ' + cls(x.d.category), (x.d.display || x.d.label) + ' × ' + x.n)));
+  const location = [i.module, i.station].filter(Boolean).join(' / ');
+  const m = el('div', 'muted', [fmt(i.created_at), location, i.captured_by].filter(Boolean).join(' · '));
+  m.style.marginTop = '8px'; b.append(m);
+  const d = el('button', 'del', 'Eliminar');
+  d.onclick = async () => { if (confirm('¿Eliminar esta detección?')) { try { await api('/api/detections/' + i.id, { method: 'DELETE' }); load(); } catch (e) { if (e.message !== '401') alert(e.message); } } };
+  b.append(d); c.append(photo, b); return c;
+}
+function chips(list) {
+  const w = el('div');
+  if (!list.length) w.append(el('p', 'sub', 'Aún no hay detecciones. Analiza una foto desde la app.'));
+  list.forEach(g => w.append(el('span', 'chip ' + cls(g.category), g.display + ' × ' + g.count)));
+  return w;
 }
 
-function renderStats(s){
-  const box=$('stats'); box.replaceChildren();
-  const add=(v,l)=>{const d=el('div','stat'); d.append(el('b','',v), el('span','',l)); box.append(d);};
-  add(s.total_images,'Imágenes analizadas');
-  add(s.images_with_defects,'Imágenes con defectos');
-  add(s.condition_defects,'Defectos de condición / dañados');
-  add(s.quality_defects,'Defectos de calidad');
-  const t=$('types'); t.replaceChildren();
-  if(!s.by_label.length) t.append(el('span','meta','Sin datos todavía.'));
-  s.by_label.forEach(g=>t.append(el('span','chip '+cls(g.category), g.display+' × '+g.count)));
+function farmVarieties(farm) {
+  const section = el('div', 'farm-varieties'), list = el('ul', 'variety-list'), message = el('p', 'muted farm-message');
+  const form = el('form', 'filters'), input = el('input'), save = el('button', 'primary');
+  const cancel = el('button', '', 'Cancelar');
+  const label = field('Nombre de la variedad', input);
+  input.required = true; input.maxLength = 80; cancel.type = 'button';
+  message.setAttribute('role', 'status');
+  let editing = null;
+  const setEditor = variety => {
+    editing = variety;
+    input.value = variety?.name || '';
+    save.textContent = variety ? 'Guardar cambios' : 'Añadir variedad';
+    cancel.hidden = !variety;
+  };
+  const draw = () => {
+    farm.varieties.sort((a, b) => a.name.localeCompare(b.name, 'es'));
+    const rows = farm.varieties.map(variety => {
+      const row = el('li', 'row'), edit = el('button', '', 'Editar');
+      edit.type = 'button';
+      edit.setAttribute('aria-label', 'Editar ' + variety.name);
+      edit.onclick = () => { message.textContent = ''; setEditor(variety); input.focus(); };
+      row.append(el('span', '', variety.name), edit);
+      return row;
+    });
+    list.replaceChildren(...(rows.length ? rows : [el('li', 'muted', 'Todavía no hay variedades registradas.')]));
+  };
+  cancel.onclick = () => { setEditor(null); message.textContent = ''; input.focus(); };
+  form.onsubmit = async event => {
+    event.preventDefault();
+    const variety = editing, name = input.value.trim();
+    if (!name) { message.textContent = 'Indica el nombre de la variedad.'; input.focus(); return; }
+    const url = '/api/farms/' + farm.id + '/varieties' + (variety ? '/' + variety.id : '');
+    const controls = [input, save, cancel, ...list.querySelectorAll('button')];
+    controls.forEach(control => { control.disabled = true; });
+    form.setAttribute('aria-busy', 'true');
+    message.textContent = '';
+    try {
+      const saved = await api(url, { method: variety ? 'PATCH' : 'POST', headers: JSONH, body: JSON.stringify({ name }) });
+      if (variety) variety.name = saved.name;
+      else farm.varieties.push(saved);
+      setEditor(null); draw();
+      message.textContent = variety ? 'Variedad actualizada.' : 'Variedad añadida.';
+    } catch (err) {
+      if (err.message !== '401') message.textContent = err.message;
+    } finally {
+      form.removeAttribute('aria-busy');
+      controls.forEach(control => { control.disabled = false; });
+      if (input.isConnected) input.focus();
+    }
+  };
+  form.append(label, save, cancel);
+  section.append(el('h3', '', 'Variedades sembradas'), list, form, message);
+  setEditor(null); draw();
+  return section;
 }
 
-function renderGrid(items){
-  const g=$('grid'); g.replaceChildren();
-  if(!items.length){g.append(el('div','empty','Aún no hay imágenes registradas.'));return;}
-  items.forEach(it=>{
-    const c=el('div','card');
-    const img=el('img'); img.src=it.annotated_url; img.loading='lazy'; img.alt='Inspección';
-    img.onclick=()=>window.open(it.annotated_url,'_blank');
-    const b=el('div','body'), r=el('div','row');
-    const has=it.defect_count>0;
-    r.append(el('b','',has?'Defectos detectados':'Sin defectos'),
-             el('span','badge '+(has?(it.condition_count>0?'cond':'cal'):'ok'), has?it.defect_count+' def.':'OK'));
-    b.append(r);
-    const groups={}; it.detections.forEach(d=>{const k=d.label; groups[k]=groups[k]||{d,n:0}; groups[k].n++;});
-    Object.values(groups).forEach(x=>b.append(el('span','chip '+cls(x.d.category), (x.d.display||x.d.label)+' × '+x.n)));
-    const m=el('div','meta', new Date(it.created_at).toLocaleString()+(it.lote?' · Lote: '+it.lote:''));
-    m.style.marginTop='8px'; b.append(m);
-    const d=el('button','del','Eliminar');
-    d.onclick=async()=>{ if(confirm('¿Eliminar este registro?')){await fetch('/api/detections/'+it.id,{method:'DELETE'}); load();} };
-    b.append(d); c.append(img,b); g.append(c);
+const VIEWS = {
+  panel(v) {
+    v.append(head('Panel principal', 'Consulta las fotografías analizadas y los resultados de calidad y condición.'));
+    const c = el('div', 'cards');
+    c.append(stat(stats.total_images, 'Imágenes analizadas', 'Fotografías registradas', 'camera'),
+      stat(stats.images_with_defects, 'Imágenes con defectos', 'Con al menos un defecto', 'alert'),
+      stat(stats.condition_defects, 'Defectos de condición', 'Detecciones en rojo', 'detecciones'),
+      stat(stats.quality_defects, 'Defectos de calidad', 'Detecciones en naranja', 'calidad'));
+    v.append(c);
+    const summary = el('div', 'split'), t = el('section', 'card'), activity = el('section', 'card');
+    const classes = el('div', 'inset'); classes.append(chips(stats.by_label));
+    t.append(cardTitle('detecciones', 'Clasificación de arándanos'), el('p', 'sub', 'Conteo por tipo de detección registrado por el modelo.'), classes);
+    const latest = el('div', 'row metric'), interval = el('div', 'row metric');
+    latest.append(el('span', '', 'Última captura'), el('b', '', items.length ? fmt(items[0].created_at) : '—'));
+    interval.append(el('span', '', 'Intervalo promedio'), el('b', '', fmtMin(avgMin(items.map(i => i.created_at)))));
+    activity.append(cardTitle('monitoreo', 'Actividad de capturas'), latest, interval, link('Ver monitoreo', 'monitoreo'));
+    summary.append(t, activity); v.append(summary);
+    const r = el('section', 'card'); r.append(cardTitle('camera', 'Últimas detecciones'), el('p', 'sub', 'Capturas recientes analizadas desde la app móvil.'));
+    const g = el('div', 'grid'); items.slice(0, 6).forEach(i => g.append(detCard(i)));
+    r.append(items.length ? g : el('p', 'empty inset gallery-empty', 'Aún no hay imágenes registradas.')); v.append(r);
+  },
+  detecciones(v) {
+    v.append(head('Detecciones de arándanos', 'Consulta las capturas por módulo y caseta y revisa los resultados del análisis.'));
+    const filters = el('section', 'card'), tools = el('div', 'filters'), sel = el('select'), grid = el('div', 'grid');
+    const gallery = el('section', 'card'), totals = el('div', 'cards');
+    sel.innerHTML = '<option value="all">Todas las imágenes</option><option value="pests">Solo con defectos</option>';
+    sel.value = F.only ? 'pests' : 'all';
+    const draw = () => {
+      grid.replaceChildren();
+      const l = items.filter(i => atLocation(i, detectionFilters) && (!F.only || i.defect_count > 0));
+      const sum = fn => l.reduce((total, item) => total + fn(item), 0);
+      totals.replaceChildren(stat(l.length, 'Capturas', 'Con los filtros seleccionados', 'camera'),
+        stat(sum(i => i.detections.length), 'Frutos analizados', 'Detecciones del modelo', 'detecciones'),
+        stat(sum(i => i.quality_count), 'Calidad', 'Defectos registrados', 'calidad'),
+        stat(sum(i => i.condition_count), 'Condición', 'Frutos dañados', 'alert'));
+      if (!l.length) grid.append(el('p', 'empty inset gallery-empty', 'No hay detecciones con este filtro.'));
+      l.forEach(i => grid.append(detCard(i)));
+    };
+    sel.onchange = () => { F.only = sel.value === 'pests'; draw(); };
+    tools.append(...locationFilters(detectionFilters, draw), field('Tipo de resultado', sel));
+    filters.append(cardTitle('filter', 'Filtros de capturas'), tools);
+    gallery.append(cardTitle('camera', 'Fotografías de las capturas'), el('p', 'sub', 'Abre una fotografía para ver el análisis a tamaño completo.'), grid);
+    v.append(totals, filters, gallery); draw();
+  },
+  monitoreo(v) {
+    v.append(head('Monitoreo de capturas', 'Seguimiento de las fotografías recibidas y su frecuencia por módulo y caseta.'));
+    const cards = el('div', 'cards'), filters = el('section', 'card'), form = el('form', 'filters');
+    const card = el('section', 'card'), body = el('div');
+    const dates = ['from', 'to'].map(key => {
+      const input = el('input'); input.type = 'date'; input.value = monitoringFilters[key];
+      input.onchange = () => { monitoringFilters[key] = input.value; draw(); };
+      return input;
+    });
+    const draw = () => {
+      const list = items.filter(i => atLocation(i, monitoringFilters) && dateInPeriod(i, monitoringFilters));
+      const groups = groupBy(list, i => JSON.stringify([i.module, i.station]));
+      let intervals = 0, totalMinutes = 0;
+      const rows = [...groups.values()].map(l => {
+        const { module, station, created_at } = l[0];
+        const minutes = module && station ? avgMin(l.map(i => i.created_at)) : null;
+        if (minutes !== null) { intervals += l.length - 1; totalMinutes += minutes * (l.length - 1); }
+        return [module || 'Sin módulo', station || 'Sin caseta', l.length, fmt(created_at), fmtMin(minutes)];
+      });
+      cards.replaceChildren(stat(list.length, 'Capturas recibidas', 'Fotografías del período', 'camera'),
+        stat(list.length ? fmt(list[0].created_at) : '—', 'Última captura', 'Fecha y hora del último registro', 'clock'),
+        stat(fmtMin(intervals ? totalMinutes / intervals : null), 'Intervalo promedio', 'Entre capturas de la misma caseta', 'monitoreo'));
+      body.replaceChildren(table(['Módulo', 'Caseta', 'Capturas', 'Última captura', 'Intervalo promedio'], rows, 'No hay capturas con estos filtros.'));
+    };
+    const clear = el('button', '', 'Limpiar filtros'); clear.type = 'button';
+    clear.onclick = () => {
+      Object.assign(monitoringFilters, { module: '', station: '', from: '', to: '' });
+      v.replaceChildren(); VIEWS.monitoreo(v);
+    };
+    form.onsubmit = e => e.preventDefault();
+    form.append(field('Desde', dates[0]), field('Hasta', dates[1]), ...locationFilters(monitoringFilters, draw), clear);
+    filters.append(form);
+    card.append(cardTitle('monitoreo', 'Frecuencia por caseta'), el('p', 'sub', 'Capturas de cada ubicación en el período consultado.'), body, link('Ver detecciones', 'detecciones'));
+    v.append(filters, cards, card); draw();
+  },
+  reportes(v) {
+    v.append(head('Reportes y exportaciones', 'Descarga las inspecciones de un período en un libro de Excel.'));
+    const layout = el('div', 'split'), card = el('div', 'card'), details = el('div', 'card');
+    const tools = el('div', 'fieldset inset'), actions = el('div', 'form-actions'), info = el('span', 'muted');
+    info.setAttribute('role', 'status');
+    const from = el('input'), to = el('input'), btn = el('button', 'primary');
+    btn.append(icon('download'), 'Descargar Excel');
+    from.type = to.type = 'date'; from.value = F.from; to.value = F.to;
+    const upd = () => {
+      const list = items.filter(i => dateInPeriod(i, F));
+      info.textContent = list.length + ' imágenes en el período · ' + list.filter(i => i.defect_count > 0).length + ' con defectos';
+    };
+    from.onchange = () => { F.from = from.value; upd(); }; to.onchange = () => { F.to = to.value; upd(); };
+    btn.onclick = () => {
+      const a = el('a'); a.href = '/api/report.xlsx?desde=' + encodeURIComponent(F.from) + '&hasta=' + encodeURIComponent(F.to);
+      document.body.append(a); a.click(); a.remove();
+    };
+    actions.append(btn, info); tools.append(field('Desde', from), field('Hasta', to), actions);
+    card.append(cardTitle('download', 'Exportar inspecciones'), el('p', 'sub', 'Selecciona las fechas que quieres incluir.'), tools);
+    const contents = el('ul');
+    ['Inspecciones registradas', 'Totales por tipo de defecto'].forEach(label => contents.append(el('li', '', label)));
+    details.append(cardTitle('reportes', 'Contenido del Excel'), contents);
+    layout.append(card, details); v.append(layout); upd();
+  },
+  fundos(v) {
+    v.append(head('Fundos', 'Consulta las variedades sembradas y los módulos asignados a cada fundo.'));
+    const grid = el('div', 'grid farm-grid'), msg = el('p', 'muted farm-message');
+    msg.setAttribute('role', 'status');
+    const assign = el('form', 'card'), module = el('select'), farm = el('select'), save = el('button', 'primary', 'Guardar asignación');
+    const assignmentFields = el('div', 'filters'); assignmentFields.append(field('Módulo', module), field('Fundo', farm), save);
+    assign.append(cardTitle('casetas', 'Asignar módulo'), assignmentFields, msg);
+    v.append(grid, assign);
+    const cards = new Map();
+    let modules = [];
+    const currentAssignment = () => {
+      const chosen = modules.find(x => x.module === module.value);
+      farm.value = chosen?.farm_id == null ? '' : String(chosen.farm_id);
+      farm.disabled = save.disabled = !chosen;
+    };
+    module.onchange = currentAssignment;
+    const refresh = async () => {
+      const data = await api('/api/farms'), selection = module.value;
+      modules = data.modules;
+      module.replaceChildren(...options(modules.map(x => x.module), 'Selecciona un módulo'));
+      if (modules.some(x => x.module === selection)) module.value = selection;
+      farm.replaceChildren(new Option('Sin fundo', ''), ...data.farms.map(x => new Option(x.name, x.id)));
+      module.disabled = !modules.length;
+      currentAssignment();
+      for (const x of data.farms) {
+        if (!cards.has(x.id)) {
+          const card = el('section', 'card farm-card'), title = el('div', 'row farm-header');
+          const members = el('div', 'farm-modules'), count = el('span', 'muted');
+          title.append(cardTitle('fundos', x.name), count);
+          card.append(title, members, farmVarieties(x));
+          cards.set(x.id, { members, count });
+          grid.append(card);
+        }
+        const { members, count } = cards.get(x.id);
+        count.textContent = x.modules.length === 1 ? '1 módulo' : x.modules.length + ' módulos';
+        members.replaceChildren();
+        if (!x.modules.length) members.append(el('span', 'muted', 'Todavía no hay módulos asignados.'));
+        x.modules.forEach(value => members.append(el('span', 'chip', value)));
+      }
+    };
+    assign.onsubmit = async event => {
+      event.preventDefault();
+      const data = { module: module.value, farm_id: farm.value ? Number(farm.value) : null };
+      module.disabled = farm.disabled = save.disabled = true;
+      assign.setAttribute('aria-busy', 'true');
+      try {
+        await api('/api/farms/module', { method: 'PUT', headers: JSONH, body: JSON.stringify(data) });
+        msg.textContent = 'Asignación guardada.'; await refresh();
+      }
+      catch (err) { if (err.message !== '401') msg.textContent = err.message; }
+      finally {
+        assign.removeAttribute('aria-busy');
+        module.disabled = !modules.length; currentAssignment();
+      }
+    };
+    module.disabled = farm.disabled = save.disabled = true;
+    refresh().catch(err => { if (err.message !== '401') msg.textContent = err.message; });
+  },
+  usuarios(v) {
+    v.append(head('Personas y permisos', 'Gestiona las cuentas de trabajadores de la app y de administradores del dashboard.'));
+    const card = el('section', 'card account-card'), intro = el('div', 'account-intro'), f = el('form', 'fieldset');
+    const box = el('div'), msg = el('span', 'muted'), actions = el('div', 'form-actions');
+    msg.setAttribute('role', 'status');
+    const inp = (ph, type) => { const x = el('input'); x.placeholder = ph; x.required = true; if (type) x.type = type; return x; };
+    const u = inp('Código de trabajador'), n = inp('Nombre completo'), p = inp('Contraseña (mín. 8)', 'password'), r = el('select'), b = el('button', 'primary', 'Crear usuario');
+    const identifier = field('Código de trabajador', u);
+    p.autocomplete = 'new-password';
+    r.innerHTML = '<option value="worker">Trabajador</option><option value="admin">Administrador</option>'; b.type = 'submit';
+    const setIdentifier = () => {
+      const label = r.value === 'worker' ? 'Código de trabajador' : 'Usuario';
+      identifier.firstElementChild.textContent = label;
+      u.placeholder = label; u.maxLength = 32;
+    };
+    r.onchange = setIdentifier; setIdentifier();
+    const patch = async (id, body) => { try { await api('/api/users/' + id, { method: 'PATCH', headers: JSONH, body: JSON.stringify(body) }); list(); } catch (e) { if (e.message !== '401') alert(e.message); } };
+    const acts = x => {
+      const w = el('div', 'tools'), t = el('button', '', x.active ? 'Desactivar' : 'Activar'), k = el('button', '', 'Nueva contraseña');
+      t.onclick = () => patch(x.id, { active: !x.active });
+      k.onclick = () => { const pw = prompt('Nueva contraseña para ' + x.username + ' (mínimo 8 caracteres):'); if (pw) patch(x.id, { password: pw }); };
+      w.style.margin = '0'; w.append(t, k); return w;
+    };
+    const list = async () => {
+      try { const us = await api('/api/users');
+        const rows = us.map(x => {
+          const person = el('div');
+          person.append(el('strong', '', x.full_name), el('div', 'muted', x.worker_code ?? x.username));
+          const status = el('span', 'status' + (x.active ? ' active' : ''), x.active ? 'Activo' : 'Desactivado');
+          return [person, x.role === 'admin' ? 'Administrador' : 'Trabajador', status, acts(x)];
+        });
+        box.replaceChildren(table(['Persona', 'Rol', 'Estado', 'Acciones'], rows, 'Sin usuarios'));
+      } catch (e) {}
+    };
+    f.onsubmit = async e => { e.preventDefault(); msg.textContent = '';
+      try { await api('/api/users', { method: 'POST', headers: JSONH, body: JSON.stringify({ [r.value === 'worker' ? 'worker_code' : 'username']: u.value, full_name: n.value, role: r.value, password: p.value }) }); f.reset(); setIdentifier(); msg.textContent = 'Cuenta creada'; list(); }
+      catch (err) { if (err.message !== '401') msg.textContent = err.message; } };
+    const mark = el('span', 'stat-icon'); mark.append(icon('usuarios'));
+    intro.append(mark, el('h2', '', 'Nuevo usuario'), el('p', 'sub', 'Selecciona un rol e ingresa los datos de la cuenta.'));
+    actions.append(b, msg); f.append(field('Rol', r), field('Nombre completo', n), identifier, field('Contraseña', p), actions);
+    card.append(intro, f);
+    const directory = el('section', 'card directory');
+    directory.append(cardTitle('usuarios', 'Directorio de usuarios'), el('p', 'sub', 'Consulta el rol y administra el acceso de cada persona.'), box);
+    v.append(directory, card); list();
+  },
+  casetas(v) {
+    v.append(head('Casetas', 'Registra y administra las casetas de cada módulo. Las casetas activas se pueden elegir desde la app.'));
+    const card = el('section', 'card'), directory = el('section', 'card directory');
+    const form = el('form', 'filters'), box = el('div'), msg = el('p', 'muted');
+    msg.setAttribute('role', 'status');
+    const input = label => {
+      const field = el('input');
+      field.placeholder = label;
+      field.required = true; field.maxLength = 60;
+      return field;
+    };
+    const module = input('Módulo'), station = input('Caseta'), save = el('button', 'primary', 'Agregar caseta');
+    save.type = 'submit';
+    const list = async () => {
+      const data = await loadStations();
+      const rows = data.map(x => {
+        const toggle = el('button', '', x.active ? 'Desactivar' : 'Activar');
+        toggle.onclick = async () => {
+          toggle.disabled = true; msg.textContent = '';
+          try {
+            await api('/api/stations', { method: 'PATCH', headers: JSONH,
+              body: JSON.stringify({ module: x.module, station: x.station, active: !x.active }) });
+            await list();
+          } catch (err) {
+            if (err.message !== '401') msg.textContent = err.message;
+          } finally { toggle.disabled = false; }
+        };
+        const status = el('span', 'status' + (x.active ? ' active' : ''), x.active ? 'Disponible' : 'Desactivada');
+        return [x.module, x.station, status, toggle];
+      });
+      box.replaceChildren(table(['Módulo', 'Caseta', 'Estado', 'Acciones'], rows, 'Todavía no hay casetas registradas.'));
+    };
+    form.onsubmit = async event => {
+      event.preventDefault();
+      save.disabled = true; msg.textContent = '';
+      try {
+        await api('/api/stations', { method: 'POST', headers: JSONH,
+          body: JSON.stringify({ module: module.value.trim(), station: station.value.trim() }) });
+        station.value = ''; await list(); msg.textContent = 'Caseta agregada.';
+      } catch (err) {
+        if (err.message !== '401') msg.textContent = err.message;
+      } finally { save.disabled = false; }
+    };
+    form.append(field('Módulo', module), field('Caseta', station), save);
+    card.append(cardTitle('casetas', 'Registrar caseta'), el('p', 'sub', 'Indica el módulo y el nombre de la caseta.'), form, msg);
+    directory.append(cardTitle('casetas', 'Casetas registradas'), el('p', 'sub', 'Consulta y administra la disponibilidad en la app.'), box);
+    v.append(card, directory);
+    list().catch(err => { if (err.message !== '401') msg.textContent = err.message; });
+  }
+};
+function buildNav() {
+  const n = $('nav');
+  NAV.forEach(([g, list]) => {
+    n.append(el('div', 'grp', g));
+    list.forEach(([k, label]) => {
+      const a = el('a'); a.href = '#' + k; a.dataset.k = k;
+      a.append(icon(k), el('span', '', label)); n.append(a);
+    });
   });
 }
-$('filter').onchange=load; $('reload').onclick=load;
-load(); setInterval(load,15000);
+function route() {
+  const hash = location.hash.slice(1), view = ROUTE_ALIASES.get(hash) || hash;
+  const k = Object.hasOwn(VIEWS, view) ? view : 'panel';
+  document.querySelectorAll('#nav a').forEach(a => {
+    const current = a.dataset.k === k;
+    a.classList.toggle('on', current);
+    if (current) a.setAttribute('aria-current', 'page');
+    else a.removeAttribute('aria-current');
+  });
+  $('crumb').textContent = TITLES[k];
+  const v = $('view'); v.replaceChildren();
+  if (!stats) { v.append(el('p', 'empty', 'Cargando...')); return; }
+  VIEWS[k](v);
+}
+async function load() {
+  try {
+    const catalog = loadStations().catch(err => {
+      if (err.message === '401') throw err;
+      return null;
+    });
+    const [captures, summary, stations] = await Promise.all([api('/api/detections?limit=1000'), api('/api/stats'), catalog]);
+    items = captures; stats = summary;
+    $('upd').textContent = stations ? 'Actualizado ' + new Date().toLocaleTimeString() : 'No se pudo actualizar el catálogo de casetas';
+    route();
+  } catch (e) { if (e.message !== '401') $('upd').textContent = 'Sin conexión con el servidor'; }
+}
+function setPasswordVisible(visible) {
+  $('lp').type = visible ? 'text' : 'password';
+  $('toggle-password').textContent = visible ? 'Ocultar' : 'Mostrar';
+}
+function setLoginVisible(visible) {
+  $('login').hidden = !visible;
+  document.querySelector('.side').inert = document.querySelector('.main').inert = visible;
+}
+function showLogin(msg) {
+  me = null; stats = null; items = [];
+  stationCatalog = []; stationRequest = null;
+  setLoginVisible(true); setPasswordVisible(false);
+  $('lp').value = ''; $('lerr').textContent = msg || ''; $('lu').focus();
+}
+function enter() {
+  setLoginVisible(false); route();
+  $('meN').textContent = $('topName').textContent = me.full_name;
+  $('meI').textContent = me.full_name.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase(); load();
+}
+const NOADMIN = 'Esta cuenta es de trabajador. El dashboard es solo para administradores; usa la app móvil.';
+$('lform').onsubmit = async e => {
+  e.preventDefault(); $('lerr').textContent = '';
+  $('sign-in').disabled = true;
+  try {
+    const r = await fetch('/api/auth/login', { method: 'POST', headers: JSONH, body: JSON.stringify({ username: $('lu').value, password: $('lp').value }) });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) { $('lerr').textContent = d.detail || 'No se pudo ingresar'; return; }
+    $('lp').value = '';
+    if (d.user.role !== 'admin') { await fetch('/api/auth/logout', { method: 'POST' }); $('lerr').textContent = NOADMIN; return; }
+    me = d.user; enter();
+  } catch (err) { $('lerr').textContent = 'Sin conexión con el servidor'; }
+  finally { $('sign-in').disabled = false; }
+};
+$('toggle-password').onclick = () => setPasswordVisible($('lp').type === 'password');
+$('logout').onclick = async () => { try { await fetch('/api/auth/logout', { method: 'POST' }); } catch (e) {} showLogin(); };
+async function start() {
+  $('reload').append(icon('refresh')); $('logout').append(icon('logout')); $('sign-in').append(icon('logout'));
+  buildNav(); route();
+  try {
+    const r = await fetch('/api/auth/me');
+    if (r.ok) { me = await r.json(); if (me.role === 'admin') { enter(); return; } await fetch('/api/auth/logout', { method: 'POST' }); showLogin(NOADMIN); return; }
+  } catch (e) {}
+  showLogin();
+}
+start();
+window.addEventListener('hashchange', () => { route(); window.scrollTo(0, 0); });
+$('reload').onclick = load;
+setInterval(() => {
+  if (me && !document.activeElement.closest('form, input, select, button') && !$('view').querySelector('form[aria-busy="true"]')) load();
+}, 15000);
 </script>
 </body>
 </html>

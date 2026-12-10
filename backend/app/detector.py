@@ -5,6 +5,7 @@ import threading
 import cv2
 
 CONF = float(os.getenv("CONF_THRESHOLD", "0.35"))
+IOU = float(os.getenv("IOU_THRESHOLD", "0.7"))  # ---------------
 IMGSZ = int(os.getenv("IMG_SIZE", "640"))  # debe coincidir con el imgsz del entrenamiento
 MODEL_PATH = os.getenv("MODEL_PATH", "models/best.pt")
 
@@ -60,6 +61,8 @@ def _get_model():
                     f"No se encontró el modelo '{MODEL_PATH}'. Copia tu best.pt a backend/models/ "
                     "o define MODEL_PATH."
                 )
+            # Carga torchvision antes de YOLO para inicializar PyTorch en Windows.
+            import torchvision  # noqa: F401
             from ultralytics import YOLO
 
             _model = YOLO(MODEL_PATH)

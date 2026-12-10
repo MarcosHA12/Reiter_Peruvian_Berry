@@ -18,37 +18,78 @@ String fmtDate(DateTime d) {
 
 // ───────────────────────── Detectar ─────────────────────────
 class CaptureScreen extends StatefulWidget {
-  const CaptureScreen({super.key});
+  final Future<List<CaptureStation>> Function() loadStations;
+  const CaptureScreen({super.key, this.loadStations = ApiService.stations});
   @override
   State<CaptureScreen> createState() => _CaptureScreenState();
 }
 
 class _CaptureScreenState extends State<CaptureScreen> {
   final _picker = ImagePicker();
-  final _lote = TextEditingController();
+  List<CaptureStation> _stations = [];
+  String? _module;
+  String? _station;
+  int? _varietyId;
+  bool _loadingStations = false;
+  String? _stationError;
   File? _photo;
   DetectionRecord? _result;
   bool _loading = false;
   String? _error;
 
   @override
-  void dispose() {
-    _lote.dispose();
-    super.dispose();
+  void initState() {
+    super.initState();
+    _refreshStations();
+  }
+
+  Future<void> _refreshStations() async {
+    if (_loadingStations) return;
+    setState(() {
+      _loadingStations = true;
+      _stationError = null;
+    });
+    try {
+      final stations = await widget.loadStations();
+      if (!mounted) return;
+      setState(() {
+        _stations = stations;
+        if (!_stations.any((entry) => entry.module == _module)) _module = null;
+        if (!_stations.any((entry) => entry.module == _module && entry.station == _station)) {
+          _station = null;
+        }
+        if (!_stations.any((entry) => entry.module == _module &&
+            entry.varieties.any((variety) => variety.id == _varietyId))) {
+          _varietyId = null;
+        }
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _stationError = 'No se pudieron cargar las casetas disponibles.');
+    } finally {
+      if (mounted) setState(() => _loadingStations = false);
+    }
   }
 
   Future<void> _pick(ImageSource source) async {
+    final module = _module;
+    final station = _station;
+    final varietyId = _varietyId;
+    if (_loading || _loadingStations || _stationError != null || module == null || station == null) return;
+    FocusScope.of(context).unfocus();
+    setState(() => _loading = true);
     try {
       final x = await _picker.pickImage(
           source: source, imageQuality: 85, maxWidth: 1920, maxHeight: 1920);
-      if (x == null) return;
+      if (x == null || !mounted) return;
       setState(() {
         _photo = File(x.path);
         _result = null;
         _error = null;
-        _loading = true;
       });
-      final r = await ApiService.detect(_photo!, lote: _lote.text.trim());
+      final r = await ApiService.detect(
+        _photo!, module: module, station: station, varietyId: varietyId,
+      );
       if (!mounted) return;
       setState(() => _result = r);
     } catch (e) {
@@ -59,25 +100,130 @@ class _CaptureScreenState extends State<CaptureScreen> {
     }
   }
 
+  Widget _locationSelect({
+    required String label,
+    required String? value,
+    required Set<String> options,
+    required ValueChanged<String?>? onChanged,
+  }) {
+    return InputDecorator(
+      decoration: InputDecoration(labelText: label, border: const OutlineInputBorder()),
+      child: DropdownButtonHideUnderline(
+        child: DropdownButton<String>(
+          value: value,
+          hint: const Text('Elegir'),
+          isDense: true,
+          isExpanded: true,
+          items: options.map((code) => DropdownMenuItem(
+            value: code, child: Text(code, overflow: TextOverflow.ellipsis),
+          )).toList(),
+          onChanged: options.isEmpty ? null : onChanged,
+        ),
+      ),
+    );
+  }
+
+  Widget _varietySelect(List<CaptureVariety> varieties, {required bool enabled}) {
+    return InputDecorator(
+      decoration: const InputDecoration(
+        labelText: 'Variedad',
+        border: OutlineInputBorder(),
+      ),
+      child: DropdownButtonHideUnderline(
+        child: DropdownButton<int>(
+          value: _varietyId,
+          hint: const Text('Sin especificar'),
+          isDense: true,
+          isExpanded: true,
+          items: [
+            const DropdownMenuItem<int>(child: Text('Sin especificar')),
+            for (final variety in varieties)
+              DropdownMenuItem<int>(
+                value: variety.id,
+                child: Text(variety.name, overflow: TextOverflow.ellipsis),
+              ),
+          ],
+          onChanged: enabled ? (value) => setState(() => _varietyId = value) : null,
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final locationsReady = !_loading && !_loadingStations && _stationError == null;
+    final modulesAvailable = _stations.isNotEmpty;
+    final captureReady = locationsReady && _module != null && _station != null;
+    final moduleStations = _stations.where((entry) => entry.module == _module);
+    final moduleLocation = moduleStations.isEmpty ? null : moduleStations.first;
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        TextField(
-          controller: _lote,
-          decoration: const InputDecoration(
-            labelText: 'Lote / Fundo (opcional)',
-            prefixIcon: Icon(Icons.agriculture),
-            border: OutlineInputBorder(),
-          ),
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            Text('Ubicación de la captura', style: theme.textTheme.titleMedium),
+            TextButton.icon(
+              onPressed: _loading || _loadingStations ? null : _refreshStations,
+              icon: const Icon(Icons.refresh),
+              label: const Text('Actualizar'),
+            ),
+          ],
         ),
+        if (_loadingStations) const LinearProgressIndicator(),
+        if (_stationError != null) Text(_stationError!, style: TextStyle(color: theme.colorScheme.error)),
+        if (locationsReady && _stations.isEmpty)
+          const Text('Todavía no hay casetas disponibles. Pide al administrador que habilite una.'),
+        const SizedBox(height: 12),
+        Row(children: [
+          Expanded(child: _locationSelect(
+            label: 'Módulo',
+            value: _module,
+            options: _stations.map((entry) => entry.module).toSet(),
+            onChanged: locationsReady && modulesAvailable ? (value) => setState(() {
+              _module = value;
+              _station = null;
+              _varietyId = null;
+            }) : null,
+          )),
+          const SizedBox(width: 12),
+          Expanded(child: _locationSelect(
+            label: 'Caseta',
+            value: _station,
+            options: moduleStations.map((entry) => entry.station).toSet(),
+            onChanged: locationsReady && _module != null ? (value) => setState(() => _station = value) : null,
+          )),
+        ]),
+        if (moduleLocation != null && !_loadingStations && _stationError == null) ...[
+          const SizedBox(height: 12),
+          Card(
+            margin: EdgeInsets.zero,
+            child: Padding(
+              padding: const EdgeInsets.all(14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(moduleLocation.farm ?? 'Módulo sin fundo asignado',
+                      style: theme.textTheme.titleSmall),
+                  if (moduleLocation.farm != null) ...[
+                    const SizedBox(height: 10),
+                    if (moduleLocation.varieties.isEmpty)
+                      const Text('Este fundo aún no tiene variedades registradas.')
+                    else
+                      _varietySelect(moduleLocation.varieties, enabled: locationsReady),
+                  ],
+                ],
+              ),
+            ),
+          ),
+        ],
         const SizedBox(height: 12),
         Row(children: [
           Expanded(
             child: FilledButton.icon(
-              onPressed: _loading ? null : () => _pick(ImageSource.camera),
+              onPressed: captureReady ? () => _pick(ImageSource.camera) : null,
               icon: const Icon(Icons.photo_camera),
               label: const Text('Tomar foto'),
             ),
@@ -85,7 +231,7 @@ class _CaptureScreenState extends State<CaptureScreen> {
           const SizedBox(width: 12),
           Expanded(
             child: OutlinedButton.icon(
-              onPressed: _loading ? null : () => _pick(ImageSource.gallery),
+              onPressed: captureReady ? () => _pick(ImageSource.gallery) : null,
               icon: const Icon(Icons.photo_library),
               label: const Text('Galería'),
             ),
@@ -150,6 +296,7 @@ class _ResultView extends StatelessWidget {
         ),
       ]),
       const SizedBox(height: 8),
+      if (record.varietyName != null) Text('Variedad: ${record.varietyName}'),
       Wrap(spacing: 8, runSpacing: 4, children: [
         for (final g in record.groups)
           Chip(
@@ -214,7 +361,9 @@ class _HistoryScreenState extends State<HistoryScreen> {
                   ? Colors.green.shade700
                   : (it.conditionCount > 0 ? Colors.red.shade700 : Colors.orange.shade800);
               final detail = it.groups.map((g) => '${g.display}×${g.count}').join(', ');
-              final lote = it.lote.isEmpty ? '' : ' · ${it.lote}';
+              final lugar = it.module.isEmpty
+                  ? 'Sin módulo ni caseta asignados'
+                  : 'Módulo ${it.module} · Caseta ${it.station}';
               return ListTile(
                 leading: ClipRRect(
                   borderRadius: BorderRadius.circular(8),
@@ -223,8 +372,13 @@ class _HistoryScreenState extends State<HistoryScreen> {
                 ),
                 title: Text(has ? 'Defectos (${it.defectCount})' : 'Sin defectos',
                     style: TextStyle(color: tileColor, fontWeight: FontWeight.w600)),
-                subtitle: Text('${fmtDate(it.createdAt)}$lote\n$detail'),
-                isThreeLine: it.groups.isNotEmpty,
+                subtitle: Text([
+                  fmtDate(it.createdAt),
+                  lugar,
+                  if (it.varietyName != null) 'Variedad: ${it.varietyName}',
+                  if (detail.isNotEmpty) detail,
+                ].join('\n')),
+                isThreeLine: true,
                 onTap: () => showDialog(
                   context: context,
                   builder: (_) => Dialog(
