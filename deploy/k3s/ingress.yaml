@@ -11,9 +11,10 @@ metadata:
 spec:
   ingressClassName: traefik
   rules:
-    # Ajusta el host a tu dominio o elimínalo para responder por IP/cualquier host
-    - host: arandanos.local
-      http:
+    # Sin host fijo responde directamente por la IP del nodo (ej. http://172.27.45.47/).
+    # Para restringir a un dominio en producción, descomenta `host:` y la sección `tls:`:
+    # - host: arandanos.local
+    - http:
         paths:
           - path: /
             pathType: Prefix

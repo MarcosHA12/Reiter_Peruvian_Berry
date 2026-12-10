@@ -66,14 +66,15 @@ Acceso:
 - Documentación OpenAPI: `http://localhost:8000/docs`
 - App móvil Flutter: configurar URL `http://<IP-DEL-SERVIDOR>:8000` (o `http://localhost:8000` con `adb reverse tcp:8000 tcp:8000`).
 
-## 6. Migración a k3s
+## 6. Despliegue en k3s (validado)
 
-1. Exporta e importa la imagen en los nodos k3s (o publícala en un registry y actualiza `image:` en `deploy/k3s/deployment.yaml`):
+> **Importante:** Nunca ejecutes Podman y k3s simultáneamente contra los mismos datos, ya que SQLite y el estado en memoria requieren una sola instancia activa. Detén Podman antes con `./deploy/podman/down.sh`.
+
+1. Importa la imagen OCI en el namespace `k8s.io` de `containerd` (o publícala en un registry y actualiza `image:` en `deploy/k3s/deployment.yaml`):
    ```bash
-   podman save -o arandanos-backend.tar localhost/arandanos-backend:latest
-   sudo k3s ctr images import arandanos-backend.tar
+   podman save localhost/arandanos-backend:latest | sudo /usr/local/bin/k3s ctr -n k8s.io images import -
    ```
-2. Configura `deploy/k3s/secret.yaml` desde `secret.yaml.example` y revisa `deploy/k3s/ingress.yaml` (host/TLS).
+2. Configura `deploy/k3s/secret.yaml` desde `secret.yaml.example` y revisa `deploy/k3s/ingress.yaml` (por defecto responde en la IP del nodo vía Traefik; `host` y `tls` quedan comentados para producción).
 3. Aplica los manifiestos:
    ```bash
    kubectl apply -f deploy/k3s/namespace.yaml
@@ -84,7 +85,8 @@ Acceso:
    kubectl apply -f deploy/k3s/service.yaml
    kubectl apply -f deploy/k3s/ingress.yaml
    ```
-4. Copia `best.pt` (y `data/`/`uploads/` si migras datos previos) al PVC correspondiente antes o después de crear los PVCs.
+4. **Acceso vía Traefik:** En el clúster local (`ms-dos`), Traefik expone el Ingress en `http://172.27.45.47/` (puerto `80:30622/TCP`, `443:32013/TCP`).
+5. **Reversión a Podman:** Los volúmenes originales de Podman (`arandanos-data`, `arandanos-uploads`, `arandanos-models`) se conservan intactos; para revertir, retira el `Deployment`/`Service`/`Ingress` en k3s (`kubectl delete -f deploy/k3s/ingress.yaml -f deploy/k3s/service.yaml -f deploy/k3s/deployment.yaml`) y ejecuta `./deploy/podman/up.sh`.
 
 ## 7. Variables de configuración
 
